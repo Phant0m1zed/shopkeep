@@ -1,0 +1,7 @@
+SKU,Item Name,Aliases,Unit,Price (Rs),Bulk Rule,Stock
+RICE-01,Super Kernel Basmati Rice,"chawal, basmati",kg,320,10+ kg: Rs 300/kg,45 kg
+RICE-02,Sella Rice,"chawal, sella",kg,270,10+ kg: Rs 255/kg,30 kg
+MILK-01,Olper's Milk (1L Pack),"doodh, olpers",pack,290,12+ packs: Rs 280/pack,0 packs
+MILK-02,Tarang Tea Whitener (1L),"doodh, tarang",pack,270,12+ packs: Rs 260/pack,24 packs
+EGG-01,Farm Fresh Eggs,"anday, egg",dozen,360,None (Rs 30/egg),15 dozen
+SUG-01,White Refined Sugar,"cheeni, sugar",kg,155,25+ kg: Rs 148/kg,120 kg

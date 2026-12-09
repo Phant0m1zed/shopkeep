@@ -1,0 +1,183 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>HackShpere Round 2 Plan</title>
+<style>
+@page { size: A4; margin: 16mm 14mm; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; color:#1a1a1a; line-height:1.45; }
+h1 { font-size: 19pt; margin: 0 0 2px; color:#0b3d91; }
+.sub { color:#555; margin-bottom: 14px; }
+h2 { font-size: 13pt; color:#0b3d91; border-bottom: 2px solid #0b3d91; padding-bottom: 3px; margin-top: 20px; }
+h3 { font-size: 11pt; margin: 12px 0 4px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; }
+th, td { border: 1px solid #bbb; padding: 4px 6px; vertical-align: top; text-align: left; }
+th { background: #e8eef9; }
+.box { border-left: 4px solid #c0392b; background: #fdf0ee; padding: 6px 10px; margin: 8px 0; }
+.note { border-left: 4px solid #e0a800; background: #fff8e1; padding: 6px 10px; margin: 8px 0; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 9pt; background:#f2f2f2; padding: 0 3px; }
+pre { background:#f4f4f4; padding: 8px; font-size: 8.8pt; border-radius: 4px; white-space: pre-wrap; }
+ul { margin: 4px 0 6px 18px; padding: 0; } li { margin: 2px 0; }
+.pb { page-break-before: always; }
+</style></head><body>
+
+<h1>HackShpere Round 2 — Problem, Solution &amp; Plan</h1>
+<div class="sub">Student Brief Edition 2026 · GDG On Campus COMSATS University Attock · Source: official Round 2 brief only</div>
+
+<h2>1. Problem Identification</h2>
+<p><b>Task (as stated in the brief):</b> Build an <b>agentic order-taking and shop operations system</b> for a <b>kiryana and wholesale store</b>.</p>
+<p>The store's problem, broken down from the brief:</p>
+<ul>
+<li><b>Messy WhatsApp orders</b> arrive as text, voice notes (Urdu, English, Roman Urdu mixed) and handwritten list photos.</li>
+<li>Customers use <b>local units</b> (<code>dedh</code> = 1.5, <code>paao</code> = 250 g, <code>darjan</code> = 12) and <b>vague references</b> ("same as last time", "the usual", "wohi doodh jo pichli baar liya tha").</li>
+<li>Item names are <b>ambiguous</b> (e.g. "chawal" → Basmati, Sella, Broken).</li>
+<li><b>Live stock and customer credit</b> must be managed: out-of-stock items, substitutes, bulk discounts, daily prices, credit limits.</li>
+<li>Customers <b>edit orders after confirmation</b> (remove item, change quantity, change delivery day) — including after the order is already packed.</li>
+<li><b>Wrong or risky messages</b>: unrealistic quantities, unit conflicts, duplicate orders, price disputes / fraud (large credit from a new number), complaints and out-of-scope questions.</li>
+<li>The <b>owner needs one-tap control</b> over risky decisions, plus a live view of orders, stock and sales.</li>
+</ul>
+<div class="box"><b>Core Rule:</b> Ask one clear question at a time and never guess on money-affecting details.</div>
+
+<h2>2. Required Features (from the brief — all 8 must be built)</h2>
+<table>
+<tr><th style="width:4%">#</th><th style="width:22%">Requirement</th><th>What the brief requires</th></tr>
+<tr><td>1</td><td>Multi-input understanding</td><td>Text, voice notes (Urdu/English/Roman Urdu mixed), handwritten list photos. Pipeline: speech-to-text / OCR → language detection → structured JSON (<code>item</code>, <code>quantity</code>, <code>unit</code>, <code>brand</code>, <code>confidence</code>).</td></tr>
+<tr><td>2</td><td>Customer memory</td><td>Store past orders, usual brands, credit balance. Resolve "same as last time" / "the usual" and confirm (e.g. "Last time: 2 kg Super Kernel rice, 1 Olper's milk. Same?"). Normalize <code>dedh</code>=1.5, <code>paao</code>=250 g, <code>darjan</code>=12.</td></tr>
+<tr><td>3</td><td>Smart item matching</td><td>Fuzzy + semantic matching. Rank by customer history; ask only when the choice changes price.</td></tr>
+<tr><td>4</td><td>Live stock &amp; price engine</td><td>Check live stock before confirming. Offer substitutes with exact price diff ("Olper's out of stock. Tarang is Rs 20 cheaper. OK?"). Handle bulk discounts, daily prices, credit limits.</td></tr>
+<tr><td>5</td><td>Post-confirmation edits</td><td>"Remove the eggs", "make the rice 5 kg", "deliver tomorrow instead". Update affected lines, recalculate invoice, adjust stock, send highlighted v2. If already <code>packed</code> → warn owner instead of editing.</td></tr>
+<tr><td>6</td><td>Catching wrong / risky messages</td><td>Quantity sanity ("500 kg sugar" household → "did you mean 5 kg?"); unit conflicts ("2 anday" vs "2 dozen anday"); duplicate orders (same order twice within 2 minutes); price disputes &amp; fraud (large credit order from new number → owner approval); out-of-scope (complaints/general questions → owner).</td></tr>
+<tr><td>7</td><td>Owner dashboard</td><td>Live orders board (<code>new</code>, <code>needs clarification</code>, <code>packed</code>, <code>delivered</code>), low-stock alerts, daily sales summary, "needs your decision" queue. One-tap approve/correct with bot learning from corrections.</td></tr>
+<tr><td>8</td><td>Outputs</td><td>Downloadable PDF invoice (English/Urdu), WhatsApp confirmation, live stock update, daily sales &amp; credit ledger export.</td></tr>
+</table>
+
+<h2>3. Restrictions, Limits &amp; Rules (as stated in the brief)</h2>
+<h3>Engineering rules</h3>
+<ul>
+<li><b>No hardcoded test answers:</b> read catalog, stock, customer records and messages from input files/streams.</li>
+<li><b>Bring your own model access:</b> cloud APIs or local models; keep response latency fast for live judging.</li>
+<li><b>Code for math, models for language:</b> LLMs for transcription / extraction / phrasing; <b>deterministic code</b> for stock, discounts and billing.</li>
+<li><b>Traceability:</b> log pipeline steps, extracted JSON, risk flags and token counts in an <b>inspectable trace view</b>.</li>
+</ul>
+<h3>Things to know</h3>
+<ul>
+<li>Every team member must be able to explain the architecture and edge-case rules — judges pick one member <b>by lot</b>.</li>
+<li>Any AI coding tools are permitted during the build.</li>
+<li>Results remain provisional until submitted repositories and commit hashes are verified.</li>
+</ul>
+<h3>Judging-day verification</h3>
+<ul>
+<li>Volunteer verifies <code>git status</code> is <b>clean</b> and <code>git log -1</code> <b>matches the submitted commit hash</b>.</li>
+<li>3-minute live demo of customer chat flow + owner dashboard — <b>no slides</b>.</li>
+<li>Judges inspect generated PDF invoice, ledger export and logs.</li>
+<li>At judging, <b>new catalog prices, stock levels and messages</b> will be supplied (system must not depend on sample data).</li>
+</ul>
+<div class="box"><b>Disqualification:</b> hardcoding test messages or invoices in source code, modifying code after the 1:25 PM freeze, or fabricating extraction/token logs.</div>
+
+<h3>Schedule (as printed)</h3>
+<table>
+<tr><th style="width:28%">Time</th><th>What happens</th></tr>
+<tr><td>10:00 PM to 1:00 PM</td><td>Complete implementation — repository, catalog seed, model keys, build the system.</td></tr>
+<tr><td>1:00 PM to 1:15 PM</td><td>Final submission — push final code, submit repo link and commit hash. No changes after this.</td></tr>
+<tr><td>1:40 PM to 3:00 PM</td><td>Judges visit: live demos, dashboard walkthroughs, individual Q&amp;A.</td></tr>
+<tr><td>3:10 PM</td><td>Final result display.</td></tr>
+<tr><td>3:30 PM</td><td>Prize distribution.</td></tr>
+</table>
+<div class="note"><b>Inconsistencies in the brief (not resolved by us — confirm with organizers):</b> (1) Start time printed as "10:00 PM to 1:00 PM". (2) Schedule says no changes after the 1:15 PM submission, while the disqualification note mentions a "1:25 PM freeze". Safe approach: treat <b>1:15 PM</b> as the hard deadline.</div>
+
+<h2>4. Marking Scheme (100 marks)</h2>
+<table>
+<tr><th>#</th><th>Criterion</th><th>Marks</th><th>Breakdown</th></tr>
+<tr><td>1</td><td>Multi-Input &amp; Structured Extraction</td><td>20</td><td>Voice transcription (6), handwritten photos (6), clean JSON (4), local-unit normalization (4)</td></tr>
+<tr><td>2</td><td>Customer Memory &amp; Smart Matching</td><td>15</td><td>"Same as last time" + confirm (6), rank ambiguous items by history, ask only if price differs (6), persist owner corrections (3)</td></tr>
+<tr><td>3</td><td>Live Stock, Pricing &amp; Order Edits</td><td>20</td><td>Stock + exact substitute diff (6), bulk/daily price/credit in code (6), affected-lines-only edits + highlighted diff (5), block silent edits on packed + alert owner (3)</td></tr>
+<tr><td>4</td><td>Risk &amp; Anomaly Guardrails</td><td>20</td><td>Quantity sanity (4), unit conflicts (4), duplicates within 2 min (4), high-value credit from new numbers (4), complaints/out-of-scope routing + one question at a time (4)</td></tr>
+<tr><td>5</td><td>Owner Dashboard &amp; Outputs</td><td>15</td><td>Board + low-stock + daily summary + decision queue (8); EN/UR PDF invoice, WhatsApp confirmation, stock update, ledger export (7)</td></tr>
+<tr><td>6</td><td>Presentation &amp; Understanding</td><td>10</td><td>3-min demo without slides (4); drawn member explains architecture, edge cases, failure modes (6)</td></tr>
+</table>
+<p><b>Tie-breaks (in order):</b> Risk &amp; Anomaly Guardrails → Live Stock &amp; Order Edits → Multi-Input Extraction.</p>
+
+<h2 class="pb">5. Proposed Solution</h2>
+<p>A pipeline that strictly separates <b>language work (LLM)</b> from <b>money/stock work (deterministic code)</b>, as required by the "Code for math, models for language" rule. Every step writes to a trace log.</p>
+<pre>
+ WhatsApp-style input (text | voice note | list photo)  ── read from input files/streams
+        │
+ [1] Ingest ─► speech-to-text (voice) / OCR (photo)            ← model
+        │
+ [2] Language detection (Urdu / English / Roman Urdu)          ← model
+        │
+ [3] Extraction ─► JSON {item, quantity, unit, brand, confidence}  ← model
+        │
+ [4] Unit normalizer (dedh=1.5, paao=250 g, darjan=12)          ← code
+ [5] Customer memory resolver ("same as last time", "the usual") ← code + DB
+ [6] Item matcher: aliases + fuzzy + semantic, ranked by history ← code (+ embeddings)
+        │
+ [7] Risk guardrails: quantity sanity, unit conflict, duplicate (≤2 min),
+     new-number large credit, complaint/out-of-scope             ← code (+ model for intent)
+        │
+ [8] Stock &amp; price engine: live stock, substitutes + exact diff,
+     bulk rules, daily prices, credit limit                      ← code only
+        │
+ [9] Dialogue manager: ONE clear question at a time; never guess money details
+        │
+ [10] Order state machine: new → needs clarification → packed → delivered
+      Edits: before packed → update affected lines, v2 highlighted invoice
+             after packed  → warn owner (no silent edit)
+        │
+ [11] Outputs: EN/UR PDF invoice · WhatsApp confirmation · stock sheet · sales &amp; credit ledger
+        │
+ Owner Dashboard  +  Trace view (steps, JSON, risk flags, token counts)
+</pre>
+
+<h3>Component design mapped to requirements</h3>
+<table>
+<tr><th style="width:22%">Component</th><th>How it meets the brief</th></tr>
+<tr><td>Data layer</td><td>Catalog (SKU, name, aliases, unit, price, bulk rule, stock), customers (phone, type, credit limit, balance, past orders, usual brands), orders, corrections, trace logs. All <b>loaded from input files</b> (e.g. CSV/JSON) so new judging data can be swapped in — nothing hardcoded.</td></tr>
+<tr><td>Multi-input (Req 1)</td><td>STT model for voice, vision/OCR model for handwritten lists, then LLM extraction to the exact JSON schema with a <code>confidence</code> per line. Low confidence → clarification question.</td></tr>
+<tr><td>Unit normalizer (Req 2)</td><td>Deterministic table: <code>dedh</code>→1.5, <code>paao</code>→250 g, <code>darjan</code>→12. Converts to catalog unit (e.g. eggs: dozen / Rs 30 per egg).</td></tr>
+<tr><td>Customer memory (Req 2)</td><td>Looks up last order / usual brand by phone number, then confirms: "Last time: 2 kg Super Kernel rice, 1 Olper's milk. Same?"</td></tr>
+<tr><td>Smart matching (Req 3)</td><td>Alias + fuzzy + semantic candidates; ranked by customer history. If top candidates have <b>different prices</b> and no history → ask; otherwise pick by history.</td></tr>
+<tr><td>Stock &amp; price engine (Req 4)</td><td>Pure code: stock check before confirm; substitute in same alias group with exact Rs diff; bulk rule thresholds; daily price from input file; credit check: balance + order ≤ limit.</td></tr>
+<tr><td>Edits (Req 5)</td><td>Diff old vs new line items; only affected lines recalculated; stock adjusted; v2 invoice with changed lines highlighted. Status <code>packed</code> → owner alert in decision queue, no change applied.</td></tr>
+<tr><td>Guardrails (Req 6)</td><td>Quantity sanity thresholds by customer type (household); unit-conflict detector; duplicate = same customer + same normalized items within 2 min; new number + large credit order → owner approval queue; complaint / general question → routed to owner.</td></tr>
+<tr><td>Owner dashboard (Req 7)</td><td>Live board with 4 statuses, low-stock alerts, daily sales summary, "needs your decision" queue with one-tap approve/correct. Corrections saved and used by matcher next time.</td></tr>
+<tr><td>Outputs (Req 8)</td><td>English/Urdu PDF invoice (Urdu font embedded), WhatsApp confirmation text, updated stock sheet, daily sales &amp; credit ledger export.</td></tr>
+<tr><td>Trace view (Rule)</td><td>Per message: pipeline steps, raw transcript/OCR, extracted JSON, risk flags, real token counts from the model API (never fabricated).</td></tr>
+</table>
+
+<h2>6. Sample Data Walkthrough (expected behaviour from the brief)</h2>
+<table>
+<tr><th style="width:24%">Input</th><th>Expected system behaviour</th></tr>
+<tr><td>Sample Customer (+92-300-0000001): "2 kg chawal, dedh dozen anday, aur wohi doodh jo pichli baar liya tha."</td><td>Rice → RICE-01 (from history); eggs → 1.5 dozen; milk → last-time MILK-01 Olper's, which has 0 stock → offer Tarang (MILK-02), Rs 20 cheaper (290 vs 270); confirm last-time milk. Credit: limit Rs 5,000, balance Rs 1,200.</td></tr>
+<tr><td>"Make the rice 5 kg and remove the eggs."</td><td>Update only those lines, recalc invoice, adjust stock, issue highlighted v2 invoice.</td></tr>
+<tr><td>After owner marks <code>packed</code>: "Deliver tomorrow instead."</td><td>Warn owner instead of silent edit.</td></tr>
+<tr><td>Household: "500 kg cheeni bhej dein"</td><td>Ask: "That is 500 kg, did you mean 5 kg?"</td></tr>
+<tr><td>Same order twice within 90 seconds</td><td>Flag duplicate.</td></tr>
+<tr><td>New number, Rs 18,000 order on credit</td><td>Queue for owner approval.</td></tr>
+<tr><td>"Kal wale anday kharab niklay thay"</td><td>Route complaint to owner.</td></tr>
+</table>
+
+<h2>7. Build Plan (within the implementation window)</h2>
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">Phase</th><th>Deliverable</th></tr>
+<tr><td>1</td><td>Setup</td><td>Repo, catalog seed (sample data as input files), model keys, data loaders.</td></tr>
+<tr><td>2</td><td>Deterministic core</td><td>Unit normalizer, stock &amp; price engine, bulk rules, credit check, order state machine — with tests on sample data.</td></tr>
+<tr><td>3</td><td>Language pipeline</td><td>STT, OCR, language detection, JSON extraction; trace logging with token counts.</td></tr>
+<tr><td>4</td><td>Memory &amp; matching</td><td>"Same as last time" resolver, fuzzy/semantic matcher ranked by history, price-difference ask rule.</td></tr>
+<tr><td>5</td><td>Guardrails</td><td>Quantity sanity, unit conflict, duplicates (2 min), new-number credit approval, complaint routing, one-question-at-a-time dialogue.</td></tr>
+<tr><td>6</td><td>Edits</td><td>Affected-line edits, v2 highlighted invoice, packed-order owner warning.</td></tr>
+<tr><td>7</td><td>Dashboard &amp; outputs</td><td>Order board, low-stock alerts, daily summary, decision queue with learning; EN/UR PDF invoice, WhatsApp confirmation, stock sheet, ledger export; trace view.</td></tr>
+<tr><td>8</td><td>Rehearsal &amp; freeze</td><td>Run all 4 judging test sequences end-to-end; every member rehearses architecture + edge-case explanation; push, record commit hash, keep <code>git status</code> clean; submit by 1:15 PM.</td></tr>
+</table>
+
+<h2>8. Submission Checklist</h2>
+<ul>
+<li>☐ No test messages or invoices hardcoded in source; all data read from input files/streams.</li>
+<li>☐ Stock, discounts, billing and credit computed in code, not by the LLM.</li>
+<li>☐ Trace view shows steps, extracted JSON, risk flags, real token counts.</li>
+<li>☐ All 4 judging sequences pass with swapped-in new catalog/stock/messages.</li>
+<li>☐ EN/UR PDF invoice, WhatsApp confirmation, stock sheet, sales &amp; credit ledger export all generate.</li>
+<li>☐ Fast response latency for live demo.</li>
+<li>☐ Final push done; repo link + commit hash submitted; <code>git status</code> clean; <code>git log -1</code> matches.</li>
+<li>☐ No code changes after submission.</li>
+<li>☐ Every team member can explain architecture, edge-case rules and failure modes.</li>
+<li>☐ 3-minute live demo rehearsed (no slides).</li>
+</ul>
+</body></html>

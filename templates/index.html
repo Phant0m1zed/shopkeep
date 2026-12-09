@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiryana Agent — Store Operations</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script>
+  const savedTheme = localStorage.getItem("theme");
+  document.documentElement.dataset.theme = savedTheme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+</script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="/" aria-label="Kiryana Agent home">
+    <span class="brand-mark" aria-hidden="true"><img src="/static/logo.png" alt="" width="44" height="44"></span>
+    <span class="brand-copy"><b>Kiryana Agent</b><small>STORE OPERATIONS</small></span>
+  </a>
+  <div class="nav-label">WORKSPACE</div>
+  <nav aria-label="Main navigation">
+    <button data-view="chat" class="tab nav-item active" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2V5.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 8h8M8 11.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="nav-copy"><b>Chat &amp; orders</b><small>Customer conversations</small></span>
+    </button>
+    <button data-view="dash" class="tab nav-item">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span class="nav-copy"><b>Store overview</b><small>Orders, stock &amp; sales</small></span>
+      <i id="decBadge" class="badge hidden">0</i>
+    </button>
+    <button data-view="trace" class="tab nav-item">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="4" cy="5" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="19" r="1" fill="currentColor"/></svg>
+      <span class="nav-copy"><b>Activity log</b><small>Messages &amp; decisions</small></span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="system-status"><i></i>System live</div>
+    <div class="system-status wa-state" id="waState" title="WhatsApp receipt sender (GREEN-API)"><i></i>WhatsApp: …</div>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" aria-pressed="true">
+      <svg class="theme-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="theme-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span id="themeLabel">Dark mode</span>
+      <span class="theme-switch" aria-hidden="true"><i></i></span>
+    </button>
+  </div>
+</aside>
+
+<main id="stage">
+  <!-- ================= CHAT VIEW ================= -->
+  <section id="view-chat" class="view active">
+    <div class="page-heading hero-chat">
+      <div><span class="eyebrow">CUSTOMER EXPERIENCE</span><h1>Customer chat</h1><p>Take orders, share updates, and keep every detail in view.</p></div>
+      <span class="page-caption">CHAT SIMULATOR</span>
+    </div>
+    <div class="chat-wrap">
+      <div class="phone" id="phone">
+        <div class="phone-notch"></div>
+        <div class="wa-head">
+          <div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 10.5 5.7 4h12.6l1.7 6.5M4 10.5v9h16v-9M4 10.5h16M9 19.5v-6h6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="wa-title"><b>Kiryana Store</b><small id="typing" aria-live="polite">online</small></div>
+          <select id="custSel" title="Send as"></select>
+        </div>
+        <div class="newnum"><input id="newPhone" inputmode="tel" autocomplete="off" placeholder="or type a number e.g. 0333-0000001"><button id="useNum">Use</button></div>
+        <div id="numCheck" class="numcheck" aria-live="polite"></div>
+        <div class="wa-body" id="chatBody">
+          <div class="chat-empty" role="status">
+            <div class="empty-orbit" aria-hidden="true"><div class="empty-orb"><svg viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div></div>
+            <span class="empty-kicker">READY WHEN YOU ARE</span>
+            <h2>Start a conversation</h2>
+            <p>Choose a customer, then send a message, attach a handwritten list, or tap the mic to speak.</p>
+            <button class="empty-cta" id="emptyPractice" type="button">Try a sample message <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+        <div class="wa-input">
+          <label class="icon-btn attach" title="Attach a handwritten list or voice note"><input type="file" id="fileIn" accept="image/*,audio/*" hidden><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m8.5 12.5 6.8-6.8a3.2 3.2 0 0 1 4.5 4.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.2-8.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></label>
+          <input id="msgIn" placeholder="Type message… (Urdu / English / Roman Urdu)" autocomplete="off">
+          <button class="icon-btn speak" id="speakBtn" type="button" title="Speak replies aloud" aria-label="Speak replies aloud" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4h3l4 3V7l-4 3H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+          <button class="icon-btn rec" id="recBtn" type="button" title="Record a voice note" aria-label="Record a voice note" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+          <button class="icon-btn send" id="sendBtn" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 5 16 7-16 7 3-7-3-7Zm3 7h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="card glass">
+          <div class="panel-heading"><h2>Current order</h2><span class="panel-kicker">LIVE</span></div>
+          <div id="curOrder" class="muted">No order yet for this customer.</div>
+        </div>
+        <div class="card glass">
+          <div class="panel-heading"><h2>Practice inputs</h2><span class="panel-kicker">SAMPLE MESSAGES</span></div>
+          <div id="practice" class="chips"></div>
+        </div>
+        <div class="card glass">
+          <div class="panel-heading"><h2>Customer memory</h2><span class="panel-kicker">PROFILE</span></div>
+          <div id="custInfo" class="muted">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DASHBOARD VIEW ================= -->
+  <section id="view-dash" class="view">
+    <div class="page-heading hero-dashboard">
+      <div><span class="eyebrow">STORE OVERVIEW</span><h1>Owner dashboard</h1><p>Orders, stock, and decisions at a glance.</p></div>
+      <span class="page-caption">UPDATES AUTOMATICALLY</span>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="dash-grid">
+      <div class="board glass">
+        <div class="panel-heading"><h2>Live orders</h2><span class="panel-kicker">ORDER BOARD</span></div>
+        <div class="cols">
+          <div class="col" data-st="new"><h4><i class="dot new"></i>New</h4><div class="list"></div></div>
+          <div class="col" data-st="needs_clarification"><h4><i class="dot clar"></i>Needs clarification</h4><div class="list"></div></div>
+          <div class="col" data-st="packed"><h4><i class="dot packed"></i>Packed</h4><div class="list"></div></div>
+          <div class="col" data-st="delivered"><h4><i class="dot deliv"></i>Delivered</h4><div class="list"></div></div>
+        </div>
+      </div>
+      <div class="decisions glass">
+        <div class="panel-heading"><h2>Needs your decision</h2><span class="panel-kicker">ACTION REQUIRED</span></div>
+        <div id="decList"></div>
+      </div>
+      <div class="stock glass">
+        <div class="panel-heading"><h2>Live stock</h2><span class="panel-kicker">STOCK LEVELS</span></div>
+        <div class="shelf-bar">
+          <div class="shelf-legend" aria-hidden="true">
+            <span><i class="sw ok"></i>Healthy</span><span><i class="sw low"></i>Low (below reorder line)</span>
+            <span><i class="sw out"></i>Out of stock</span><span><i class="sw line"></i>Reorder level</span>
+          </div>
+          <div class="shelf-filters" role="group" aria-label="Filter stock">
+            <button data-f="all" class="on">All <b id="fAll">0</b></button>
+            <button data-f="low">Low <b id="fLow">0</b></button>
+            <button data-f="out">Out <b id="fOut">0</b></button>
+            <button id="shelfPause" class="icon" aria-label="Pause motion" title="Pause motion">❚❚</button>
+          </div>
+        </div>
+        <div class="shelf-tools">
+          <div class="zoom-ctl" role="group" aria-label="Zoom the shelf">
+            <button id="zoomOut" aria-label="Zoom out" title="Zoom out (Ctrl + scroll)">−</button>
+            <span id="zoomLbl" aria-live="polite">Fit</span>
+            <button id="zoomIn" aria-label="Zoom in" title="Zoom in (Ctrl + scroll)">+</button>
+            <button id="zoomFit" class="txt" title="Fit all items (auto size)">Fit</button>
+          </div>
+          <span class="shelf-hint" id="shelfHint">Drag or scroll sideways to move · Ctrl + scroll to zoom</span>
+          <button class="btn sm" id="addItemBtn">+ Add item</button>
+        </div>
+        <p id="shelfSummary" class="sr-only"></p>
+        <div id="tower" aria-hidden="true"></div>
+        <div class="shelf-scroll" id="shelfScroll" aria-label="Scroll the shelf"><div id="shelfScrollInner"></div></div>
+        <div id="alerts"></div>
+        <div class="stbl-wrap"><table class="stbl" id="stockTbl"></table></div>
+      </div>
+      <div class="summary glass">
+        <div class="panel-heading"><h2>Daily sales summary</h2><span class="panel-kicker">TODAY</span></div>
+        <div id="sumItems"></div>
+        <h3 class="subheading">Exports</h3>
+        <div class="btnrow">
+          <a class="btn ghost" href="/export/ledger.csv">Sales &amp; credit ledger <span>CSV</span></a>
+          <a class="btn ghost" href="/export/stock.csv">Updated stock sheet <span>CSV</span></a>
+        </div>
+        <div class="btnrow report-row">
+          <input type="date" id="reportDay" aria-label="Report day">
+          <a class="btn" id="reportView" href="/report/stock-sales.pdf" target="_blank" rel="noopener">Stock &amp; sales report <span>PDF</span></a>
+          <a class="btn ghost" id="reportDl" href="/report/stock-sales.pdf?dl=1">Download</a>
+        </div>
+        <h3 class="subheading">Load input files <small class="muted">(judging data)</small></h3>
+        <form id="loadForm" class="loadform">
+          <label>Catalog CSV <input type="file" name="catalog" accept=".csv"></label>
+          <label>Customers JSON <input type="file" name="customers" accept=".json"></label>
+          <label>Daily prices CSV <input type="file" name="prices" accept=".csv"></label>
+          <div class="btnrow"><button class="btn" type="submit">Load files</button>
+            <button class="btn ghost" type="button" id="resetBtn">Reset to sample data</button></div>
+        </form>
+        <form id="inboxForm" class="loadform">
+          <label>Messages stream (JSON list of {from,text}) <input type="file" name="file" accept=".json"></label>
+          <button class="btn" type="submit">Replay messages</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TRACE VIEW ================= -->
+  <section id="view-trace" class="view">
+    <div class="page-heading hero-trace">
+      <div><span class="eyebrow">TRANSPARENCY</span><h1>Activity trace</h1><p>Review the steps behind each message and order decision.</p></div>
+      <span class="page-caption">PROCESSING LOG</span>
+    </div>
+    <div class="glass trace-wrap">
+      <div class="trace-head"><h3>Pipeline trace</h3>
+        <span class="muted">steps · extracted JSON · risk flags · token counts (from Gemini usage metadata)</span>
+        <select id="traceFilter"><option value="">All customers</option></select></div>
+      <div id="traceList"></div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden"><div class="modal-card glass"><button class="x" id="modalX">✕</button><div id="modalBody"></div></div></div>
+<div id="rcpt" class="modal hidden"><div class="rcpt-card glass">
+  <div class="rcpt-bar">
+    <b id="rcptTitle">Receipt</b>
+    <div class="seg" id="rcptLang"><button data-l="en" class="on">English</button><button data-l="ur">اردو</button></div>
+    <select id="rcptVer" title="Invoice version"></select>
+    <span class="grow"></span>
+    <button class="btn sm ghost" id="rcptPrint">🖨 Print</button>
+    <a class="btn sm" id="rcptDl" href="#">⬇ Download PDF</a>
+    <button class="x" id="rcptX">✕</button>
+  </div>
+  <div class="rcpt-stage"><div class="paper"><iframe id="rcptFrame" title="Receipt preview"></iframe></div></div>
+  <div class="rcpt-foot muted" id="rcptFoot"></div>
+</div></div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/static/scene.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
